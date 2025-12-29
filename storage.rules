@@ -1,0 +1,37 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function maxUpload(sizeMb) {
+      return request.resource != null && request.resource.size < sizeMb * 1024 * 1024;
+    }
+
+    // Biblioteca consumida por el frontend
+    match /marketineta-content/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAuthenticated() && maxUpload(500);
+    }
+
+    // Biblioteca subida desde el panel (videos, fotos, replays)
+    match /library/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAuthenticated() && maxUpload(500);
+    }
+
+    // Replays de lives
+    match /lives/replays/{liveId}/{fileName=**} {
+      allow read: if true;
+      allow write: if isAuthenticated() && maxUpload(500);
+    }
+
+    // Adjuntos del foro, solo usuarios autenticados
+    match /foro/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && maxUpload(25);
+    }
+  }
+}
+
